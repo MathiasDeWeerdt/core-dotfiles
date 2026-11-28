@@ -53,6 +53,9 @@ if sys.argv[1] == 'get':
 else:
     data[key] = sys.argv[4]
     path.write_text(json.dumps(data, sort_keys=True))
+    if key == 'org.gnome.settings-daemon.plugins.media-keys custom-keybindings':
+        with path.with_suffix('.history').open('a') as history:
+            history.write(data[key] + '\\n')
 ''')
             stub.chmod(0o755)
             power = binaries / "powerprofilesctl"
@@ -96,6 +99,10 @@ else:
             self.assertEqual(configured["org.gnome.desktop.default-applications.terminal exec"], "alacritty")
             self.assertEqual(configured["com.github.stunkymonkey.nautilus-open-any-terminal terminal"], "alacritty")
             self.assertEqual(configured["org.gnome.shell favorite-apps"], "['unrelated.desktop', 'Alacritty.desktop']")
+            history = state.with_suffix('.history').read_text().splitlines()
+            self.assertNotIn('core-dotfiles-terminal/', history[0])
+            self.assertNotIn(legacy, history[0])
+            self.assertIn('core-dotfiles-terminal/', history[1])
 
 
 if __name__ == "__main__":

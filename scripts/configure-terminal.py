@@ -65,13 +65,21 @@ def configure():
                 continue
         if path not in updated:
             updated.append(path)
+    # GNOME releases grabs asynchronously. Removing old bindings and adding
+    # replacements in one change can leave replacements permanently ungrabbed.
+    # Release requested combinations first; preserve every unrelated shortcut.
+    released = [path for path in updated if path not in managed_paths]
+    refreshed = released != paths
+    if refreshed:
+        set_value(root, "custom-keybindings", repr(released))
+        time.sleep(1)
     for slug, name, binding, command in launchers:
         path = base + slug + "/"
         for key, value in (("name", name), ("binding", binding), ("command", command)):
             set_value(prefix + path, key, value)
         if path not in updated:
             updated.append(path)
-    if updated != paths:
+    if refreshed or updated != paths:
         set_value(root, "custom-keybindings", repr(updated))
     set_value("org.gnome.desktop.default-applications.terminal", "exec", "alacritty")
     set_value("org.gnome.desktop.default-applications.terminal", "exec-arg", "")

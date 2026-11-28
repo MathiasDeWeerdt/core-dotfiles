@@ -15,6 +15,9 @@ cd ~/Documents/core-dotfiles && ./install.sh
 > accepts managed package replacements automatically; `--dry-run` previews
 > without changes. Sudo authentication still uses the normal system prompt.
 
+Run `./install.sh` as your normal desktop user, **not** `sudo ./install.sh`.
+It invokes sudo internally when needed; GNOME settings and dotfiles belong to your user.
+
 ## What gets installed
 
 ### Shell & Terminal
@@ -152,6 +155,8 @@ GNOME may need a new login to load a newly installed extension.
 
 The three managed shortcuts are also applied by config-only deployment and
 updates, preserving unrelated shortcuts and removing conflicts for these keys.
+Deployment releases the managed key grabs before registering them again, so
+replaced bindings do not leave GNOME using stale registrations. No logout is needed.
 Chrome's app-menu/dock launcher uses the same chooser, including when Chrome is
 already running. Profile data stays local. Screenshot cancellation preserves the
 previous clipboard; selection copies a PNG. The system default browser is preserved.
