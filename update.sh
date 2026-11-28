@@ -46,6 +46,7 @@ update_checkout() {
 run 'Update repository' update_checkout "$ROOT"
 mapfile -t OFFICIAL_PKGS < <(rg -v '^(#|$)' "$ROOT/packages/pacman.txt")
 run 'Update official packages' sudo pacman -Syu --needed "${PACMAN_FLAGS[@]}" "${OFFICIAL_PKGS[@]}"
+run 'Install/update official OpenAI desktop app' bash "$ROOT/scripts/install-openai-desktop.sh"
 run 'Install/update isolated NetExec' bash "$ROOT/scripts/install-netexec.sh"
 if command -v yay >/dev/null; then
     # --needed also installs newly managed packages and replaces old variants.
@@ -55,6 +56,8 @@ if command -v yay >/dev/null; then
     done < "$ROOT/packages/aur.txt"
     run 'Update other installed AUR packages' yay -Sua "${YAY_FLAGS[@]}"
 fi
+run 'Configure preload policy' python3 "$ROOT/scripts/configure-preload.py"
+run 'Configure GUI virtualization access' bash "$ROOT/scripts/configure-gui-access.sh"
 
 export NVM_DIR="$HOME/.nvm"
 if [[ -s "$NVM_DIR/nvm.sh" ]]; then

@@ -222,10 +222,13 @@ class Deployment(unittest.TestCase):
 
     def test_package_inventories_match_installer(self):
         installer = (ROOT / "install.sh").read_text()
+        documented = re.findall(r"```text\n(.*?)\n```", (ROOT / "docs/SETUP.md").read_text(), re.S)
+        self.assertEqual(len(documented), 3)
         for variable, filename in (("PACMAN_PKGS", "pacman"), ("AUR_PKGS", "aur"), ("NPM_GLOBALS", "npm")):
             body = re.search(r'^'+variable+r'=\((.*?)^\)', installer, re.M | re.S)[1]
             installed = shlex.split(body, comments=True)
             inventory = shlex.split((ROOT / "packages" / (filename + ".txt")).read_text(), comments=True)
+            self.assertEqual(inventory, documented[("pacman", "aur", "npm").index(filename)].split())
             self.assertEqual(sorted(installed), sorted(inventory))
 
 

@@ -3,6 +3,7 @@ zsh
 git
 curl
 wget
+zenity
 alacritty
 tmux
 fzf

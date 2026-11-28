@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Choose a local Chrome profile before opening a window or supplied URLs."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from urllib.parse import urlsplit
+
+
+def profiles(root):
+    state = root / "Local State"
+    if not state.exists():
+        return [("Default (new profile)", "Default")]
+    with state.open("rb") as stream:
+        data = stream.read(16 * 1024 * 1024 + 1)
+    if len(data) > 16 * 1024 * 1024:
+        raise ValueError()
+    cache = json.loads(data).get("profile", {}).get("info_cache", {})
+    result = []
+    for directory, item in cache.items():
+        if (not directory or directory in {".", ".."} or Path(directory).name != directory
+                or any(ord(c) < 32 for c in directory)):
+            continue
+        path = root / directory
+        if not path.is_dir() or path.resolve().parent != root.resolve():
+            continue
+        name = " ".join(str(item.get("name", directory)).split()) or directory
+        result.append((name, directory))
+    return sorted(result, key=lambda row: (row[0].casefold(), row[1])) or [("Default", "Default")]
+
+
+def main():
+    if any(urlsplit(value).scheme.lower() not in {"http", "https", "file", "about", "chrome"} for value in sys.argv[1:]):
+        raise ValueError()
+    browser = shutil.which("google-chrome") or shutil.which("google-chrome-stable")
+    chooser = shutil.which("zenity")
+    if not browser or not chooser:
+        raise RuntimeError()
+    config = Path(os.environ.get("CHROME_CONFIG_HOME") or os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
+    root = Path(os.environ.get("CHROME_USER_DATA_DIR") or str(config / "google-chrome"))
+    repository = Path(__file__).resolve().parents[3]
+    if not root.is_absolute() or root.resolve().is_relative_to(repository):
+        raise ValueError()  # Never introduce browser credentials into this public repo.
+    rows = profiles(root)
+    result = subprocess.run([chooser, "--list", "--title=Choose Chrome profile", "--text=Open Chrome with which profile?",
+                             "--column=Profile", "--column=Directory", "--hide-column=2", "--print-column=2",
+                             "--width=440", "--height=340", "--", *[value for row in rows for value in row]],
+                            capture_output=True, text=True)
+    if result.returncode == 1:  # User cancelled: do not start or stop Chrome.
+        return 0
+    selected = result.stdout.rstrip("\n")
+    if result.returncode or selected not in {directory for _, directory in rows}:
+        raise RuntimeError()
+    # Existing Chrome windows/profiles stay running. Browser handles its own
+    # single-instance lock; no profile files, preferences or credentials change.
+    os.execv(browser, [browser, "--user-data-dir=" + str(root), "--profile-directory=" + selected,
+                      "--new-window", *sys.argv[1:]])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, RuntimeError, TypeError, AttributeError):
+        print("Chrome profile chooser failed; profile data and diagnostic values withheld.", file=sys.stderr)
+        sys.exit(1)

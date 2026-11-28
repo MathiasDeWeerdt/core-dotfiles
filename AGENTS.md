@@ -49,9 +49,20 @@ Validation: `bash tests/install-packages.sh`, `python3 tests/deployment.py`,
 |-------|---------|--------------|
 | Codex | `codex` | npm: `@openai/codex` |
 | Claude Code | `claude` | AUR: `claude-code` |
-| OpenCode | `opencode` | AUR: `opencode-bin` |
+| OpenCode | `opencode` | AUR: `opencode-beta` |
 | Pi | `pi` | npm: `@earendil-works/pi-coding-agent` |
 | DeepSeek Harness | `dsh web` | official npm: `@deepseek-ai/dsh`, isolated user prefix |
+
+OpenCode must use the current v2 channel (`opencode-beta` per upstream docs), not
+the old `opencode-bin` v1 line. Fresh-shell verification checks its major version.
+Desktop apps are also installed: Claude via AUR `claude-desktop`, and ChatGPT with
+Codex through the signed official OpenAI Arch repository. Preserve signature
+verification when maintaining `scripts/install-openai-desktop.sh`; do not replace
+it with an unrelated web wrapper or silently relax its trust policy.
+
+See `docs/SETUP.md` for the full inventory. Managed GNOME launchers are configured
+by `scripts/configure-terminal.py`; Chrome profiles and app state stay outside
+Git. `DOTFILES_PRELOAD=auto` uses preload only on rotational root storage.
 
 Use each tool's native login or private configuration. Never add API keys here.
 Provider configuration differs between agents; consult their current docs.

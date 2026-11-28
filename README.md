@@ -2,6 +2,9 @@
 
 One-command terminal environment for **CachyOS / Arch Linux** (GNOME + Wayland).
 
+See the [complete installation, configuration, and defaults inventory](docs/SETUP.md)
+for the exact package lists, GUI apps, shortcuts, service policy, and private files.
+
 ```bash
 git clone https://github.com/MathiasDeWeerdt/core-dotfiles ~/Documents/core-dotfiles
 cd ~/Documents/core-dotfiles && ./install.sh
@@ -50,7 +53,7 @@ Alacritty is installed. Clipboard Indicator's paste shortcut remains supported.
 | `dsh web` (`@deepseek-ai/dsh`) | isolated user npm prefix | DeepSeek |
 | `codex` (`@openai/codex`) | npm global | OpenAI |
 | `claude-code` | AUR | Anthropic |
-| `opencode` | AUR | OpenCode |
+| `opencode` (v2, `opencode-beta`) | AUR | OpenCode |
 | `pi` (`@earendil-works/pi-coding-agent`) | npm global | Earendil |
 
 An existing native installation of a coding agent or Bun is reused rather than
@@ -70,6 +73,15 @@ Configure providers through Models in the UI. DSH's private credential store is
 DSH shares managed skills under `~/.agents/skills/` and reads private global
 instructions from `~/.dsh/AGENTS.md`. Codewhale is no longer managed; existing
 private Codewhale data is preserved.
+
+### GUI coding applications
+
+Full installation includes Claude Desktop and the official ChatGPT desktop app
+with Codex. Claude uses the AUR `claude-desktop` repackaging of Anthropic's Linux
+beta; OpenAI's app uses its signed Arch repository (`chatgpt-bin`). Both remain
+separate from their CLIs. Credentials and existing app data stay private.
+Claude Cowork needs firmware virtualization and KVM access; new group membership
+takes effect after logout/login. See [the detailed inventory](docs/SETUP.md).
 
 ### Agent skills
 
@@ -115,7 +127,9 @@ See the [Pi migration notes](skills/custom/README.md#migrate-an-existing-pi-copy
 - **Docker** — Engine + buildx + compose, user in `docker` group
 - **QEMU** — full stack with `virt-manager` GUI + `quickemu`
 - **Firewall** — `ufw` enabled (deny incoming, allow outgoing) + `gufw` GUI
-- **Preload** — adaptive readahead daemon for faster app startup
+- **Preload** — installed; `auto` enables it on rotational root storage and disables
+  it on SSD/NVMe or unknown storage. Use `DOTFILES_PRELOAD=on|off` to override.
+  No startup-speed improvement is assumed without measuring it.
 
 ### Virtual machines
 Run `./scripts/quickemu-lab.sh create` to provision:
@@ -129,11 +143,18 @@ All thin-provisioned qcow2, user-mode NAT networking (stable across WiFi/Etherne
 |------|--------|
 | `Ctrl+Alt+T` | Terminal (alacritty) |
 | `Ctrl+Shift+A` | Screenshot (flameshot) |
+| `Ctrl+Alt+G` | Chrome — choose profile, then open a new window |
 | `Ctrl+F9` | Open Clipboard Indicator (extension default) |
 
 The full installer uses Clipboard Indicator for text and image history. On systems
 with Clipboard History installed, its replacement is accepted automatically.
 GNOME may need a new login to load a newly installed extension.
+
+The three managed shortcuts are also applied by config-only deployment and
+updates, preserving unrelated shortcuts and removing conflicts for these keys.
+Chrome's app-menu/dock launcher uses the same chooser, including when Chrome is
+already running. Profile data stays local. Screenshot cancellation preserves the
+previous clipboard; selection copies a PNG. The system default browser is preserved.
 
 ### Custom tooling
 - `expose` — serve files/dirs over HTTP with request inspection; password-protected operator UI, browser consoles, SOCKS proxy, and inbound callbacks (full source in `expose/`)
@@ -219,7 +240,7 @@ SSH_KEY_TYPE="ed25519"
 
 The full installer has no bootstrap yes/no confirmation (`--yes` remains accepted
 for compatibility). Pacman/yay accept conflicting-package replacements, including
-OpenCode beta → managed OpenCode and GNU netcat → OpenBSD netcat. Signature and
+OpenCode 1 → managed OpenCode 2 and GNU netcat → OpenBSD netcat. Signature and
 dependency checks remain enabled. AUR packages run as separate transactions, so a
 failed build does not hold back other tools. Failures remain visible in the final
 summary and produce a nonzero exit status.
@@ -307,6 +328,7 @@ python3 tests/check-config.py     # Read-only checks, permissions, no secret out
 python3 tests/dsh.py              # Isolated official package installation/updates
 python3 tests/netexec-install.py  # Python migration and unchanged-commit handling
 python3 tests/tool-verification.py # Fresh login checks and duplicate cleanup
+python3 tests/desktop-launchers.py # Chrome profiles, screenshot cancel, preload, GUI bootstrap
 python3 tests/internetshare.py    # requires the system python-flask package
 make -C expose console-clients test
 (cd expose/src/connector && go test ./... && go vet ./...)

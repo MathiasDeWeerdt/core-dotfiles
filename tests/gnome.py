@@ -28,6 +28,7 @@ class Desktop(unittest.TestCase):
             initial = {
                 key: repr(["/unrelated/shortcut/", legacy, "/legacy/command/"]),
                 shortcut_schema + "/unrelated/shortcut/ command": "echo preserved",
+                shortcut_schema + "/unrelated/shortcut/ binding": "<Control><Alt>u",
                 shortcut_schema + legacy + " command": "foot -m",
                 shortcut_schema + legacy + " binding": "<Control><Alt>t",
                 shortcut_schema + "/legacy/command/ command": "foot -m -e printf 'hello world'",
@@ -83,6 +84,11 @@ else:
             self.assertIn("/unrelated/shortcut/", shortcuts)
             self.assertEqual(shortcuts.count("core-dotfiles-terminal/"), 1)
             self.assertEqual(shortcuts.count("core-dotfiles-screenshot/"), 1)
+            self.assertEqual(shortcuts.count("core-dotfiles-chrome/"), 1)
+            chrome_path = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/core-dotfiles-chrome/"
+            self.assertEqual(configured[shortcut_schema + chrome_path + " binding"], "<Control><Alt>g")
+            self.assertIn("chrome-profile", configured[shortcut_schema + chrome_path + " command"])
+            self.assertIn('chrome-profile" %U', (home / '.local/share/applications/google-chrome.desktop').read_text())
             self.assertNotIn(legacy, shortcuts)
             self.assertIn("/legacy/command/", shortcuts)
             self.assertEqual(configured[shortcut_schema + "/legacy/command/ command"], "alacritty -e printf 'hello world'")

@@ -86,8 +86,8 @@ for scenario in success build-failure missing-after-success; do
     status=0
     case "$scenario" in
         success) FAILED= MISSING= bash "$TEST_DIR/aur.sh" </dev/null || status=$? ;;
-        build-failure) FAILED=opencode-bin MISSING= bash "$TEST_DIR/aur.sh" </dev/null || status=$? ;;
-        missing-after-success) FAILED= MISSING=opencode-bin bash "$TEST_DIR/aur.sh" </dev/null || status=$? ;;
+        build-failure) FAILED=opencode-beta MISSING= bash "$TEST_DIR/aur.sh" </dev/null || status=$? ;;
+        missing-after-success) FAILED= MISSING=opencode-beta bash "$TEST_DIR/aur.sh" </dev/null || status=$? ;;
     esac
     if [[ "$scenario" == success ]]; then [[ "$status" == 0 ]]; else [[ "$status" != 0 ]]; fi
     [[ $(wc -l < "$TEST_DIR/aur-calls") == $(grep -vc '^#\|^$' "$ROOT/packages/aur.txt") ]]

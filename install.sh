@@ -76,7 +76,7 @@ run() {
 # Explicit environment values win over the optional local env file.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 declare -A CONFIG_OVERRIDES=()
-for key in TARGET_USER DESIRED_HOSTNAME DOTFILES_DIR SSH_KEY_TYPE; do
+for key in TARGET_USER DESIRED_HOSTNAME DOTFILES_DIR SSH_KEY_TYPE DOTFILES_PRELOAD; do
     [[ ! -v "$key" ]] || CONFIG_OVERRIDES[$key]="${!key}"
 done
 if [[ -f "$SCRIPT_DIR/env" ]]; then
@@ -228,7 +228,7 @@ else
 
 PACMAN_PKGS=(
     # Shell & terminal
-    zsh git curl wget
+    zsh git curl wget zenity
     alacritty tmux fzf fd ripgrep jq zoxide
 
     # CLI tools
@@ -310,7 +310,8 @@ else
 
 AUR_PKGS=(
     claude-code
-    opencode-bin
+    claude-desktop
+    opencode-beta
     jdk8-openjdk
     jdk11-openjdk
     google-chrome
@@ -339,14 +340,15 @@ done
 log "AUR package attempts complete; failures are included in the final summary"
 fi  # SKIP_PACKAGES
 
-# Enable preload daemon (adaptive readahead — faster app startup)
-if systemctl is-active --quiet preload 2>/dev/null; then
-    log "preload daemon already running"
-elif command -v preload &>/dev/null; then
-    info "Enabling preload daemon..."
-    sudo systemctl enable --now preload
-    log "preload daemon started"
+if ! $SKIP_PACKAGES; then
+    if ! run 'Install official OpenAI desktop app' bash "$DOTFILES/scripts/install-openai-desktop.sh"; then
+        warn 'Desktop app installation failed; final verification will report it'
+    fi
 fi
+
+# SSD/NVMe uses the kernel cache by default; preload remains available explicitly.
+DOTFILES_PRELOAD="${DOTFILES_PRELOAD:-auto}" python3 "$DOTFILES/scripts/configure-preload.py"
+bash "$DOTFILES/scripts/configure-gui-access.sh"
 
 # Burp Suite Professional — launcher is stowed to ~/.local/bin/.
 # Place your burpsuite_pro*.jar in ~/Burpsuite-Professional/ manually.

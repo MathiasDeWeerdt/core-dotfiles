@@ -1,6 +1,7 @@
 # Managed package inventory; kept in sync with install.sh.
 claude-code
-opencode-bin
+claude-desktop
+opencode-beta
 jdk8-openjdk
 jdk11-openjdk
 google-chrome

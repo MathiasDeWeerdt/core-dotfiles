@@ -1,7 +1,15 @@
-#!/bin/sh
-# Region screenshot into the clipboard. wl-copy on Wayland, xclip on X11.
-if [ -n "$WAYLAND_DISPLAY" ] && command -v wl-copy >/dev/null 2>&1; then
-	flameshot gui -r | wl-copy -t image/png
+#!/usr/bin/env bash
+# Capture a region, then copy it. Cancelling never clears the existing clipboard.
+set -euo pipefail
+umask 077
+image=$(mktemp /tmp/core-dotfiles-screenshot.XXXXXXXX)
+trap 'rm -f "$image"' EXIT
+if ! flameshot gui -r > "$image"; then
+    exit 0
+fi
+[[ -s "$image" ]] || exit 0
+if [[ -n "${WAYLAND_DISPLAY:-}" ]] && command -v wl-copy >/dev/null; then
+    wl-copy -t image/png < "$image"
 else
-	flameshot gui -r | xclip -selection clipboard -t image/png
+    xclip -selection clipboard -t image/png < "$image"
 fi

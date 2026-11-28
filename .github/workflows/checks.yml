@@ -44,6 +44,7 @@ jobs:
           .venv/bin/python tests/dsh.py
           .venv/bin/python tests/netexec-install.py
           .venv/bin/python tests/tool-verification.py
+          .venv/bin/python tests/desktop-launchers.py
           zsh -n zsh/.zshrc zsh/.zshenv
       - name: Build and test expose and all connectors
         run: |

@@ -56,18 +56,7 @@ if pacman -Q gnome-shell-extension-clipboard-indicator &>/dev/null; then
     log "Clipboard Indicator configured"
 fi
 
-shortcut() {
-    local slug=$1 name=$2 binding=$3 command=$4
-    local key_path="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/core-dotfiles-$slug/"
-    local schema="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$key_path"
-    gsettings set "$schema" name "$name"
-    gsettings set "$schema" binding "$binding"
-    gsettings set "$schema" command "$command"
-    update_list org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$key_path"
-}
-shortcut screenshot 'Screenshot' '<Control><Shift>a' "$HOME/.local/bin/flameshot-gui"
-
-# Keep terminal-only changes reusable by config deployment and updates.
+# Keep launcher changes reusable by config deployment and updates.
 python3 "$(dirname "${BASH_SOURCE[0]}")/configure-terminal.py"
 
 # Wallpapers

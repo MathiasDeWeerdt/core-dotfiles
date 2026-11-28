@@ -24,6 +24,27 @@ reconcile = module("reconcile_tools", "reconcile-tools.py")
 
 
 class Tools(unittest.TestCase):
+    def test_old_opencode_channel_is_rejected(self):
+        self.assertFalse(verify.modern_opencode("1.19.6\n"))
+        self.assertTrue(verify.modern_opencode("opencode v2.4.2\n"))
+        self.assertTrue(verify.modern_opencode("2.3.0"))
+
+    def test_claude_url_handler_tracks_the_managed_cli(self):
+        with tempfile.TemporaryDirectory() as work:
+            home = Path(work)
+            path = home / ".local/share/applications/claude-code-url-handler.desktop"
+            path.parent.mkdir(parents=True)
+            original = "[Desktop Entry]\nExec=" + str(home / ".local/bin/claude") + " --handle-uri %u\n"
+            path.write_text(original)
+            canonical = home / "managed-claude"
+            canonical.write_text("fixture")
+            backup = home / "private-backup"
+            reconcile.repair_claude_url_handler(home, canonical, backup)
+            self.assertIn(str(canonical) + " --handle-uri %u", path.read_text())
+            self.assertEqual((backup / path.name).read_text(), original)
+            reconcile.repair_claude_url_handler(home, canonical, backup)
+            self.assertEqual((backup / path.name).read_text(), original)
+
     def test_symlink_aliases_and_identical_expose_copies_are_not_duplicates(self):
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)

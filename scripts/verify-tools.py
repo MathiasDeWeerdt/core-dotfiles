@@ -22,6 +22,11 @@ NPM = {"@deepseek-ai/dsh": "dsh", "@openai/codex": "codex",
        "@earendil-works/pi-coding-agent": "pi", "bun": "bun", "@nestjs/cli": "nest"}
 
 
+def modern_opencode(value):
+    match = re.fullmatch(r"(?:opencode\s+)?v?(\d+)\.\d+\.\d+[^\n]*\s*", value.strip())
+    return bool(match and int(match[1]) >= 2)
+
+
 def inventory(name):
     return [line.strip() for line in (ROOT / "packages" / (name + ".txt")).read_text().splitlines()
             if line.strip() and not line.startswith("#")]
@@ -58,7 +63,7 @@ def inspect():
             issues.append("missing managed package: " + package)
     if "netexec" in installed:
         issues.append("duplicate NetExec channel: remove the old AUR package after pipx installation")
-    for legacy, wanted in (("opencode-beta", "opencode-bin"),
+    for legacy, wanted in (("opencode-bin", "opencode-beta"),
                            ("gnome-shell-extension-clipboard-history", "gnome-shell-extension-clipboard-indicator"),
                            ("gnu-netcat", "openbsd-netcat")):
         if legacy in installed:
@@ -80,6 +85,17 @@ def inspect():
             issues.append("Docker CLI plugin is not executable: " + path.name)
     if os.environ.get("CORE_DOTFILES_NVM_AVAILABLE") != "1":
         issues.append("nvm function is unavailable in the fresh shell")
+    if shutil.which("opencode"):
+        version = subprocess.run(["opencode", "--version"], capture_output=True, text=True, timeout=15)
+        if version.returncode or not modern_opencode(version.stdout):
+            issues.append("OpenCode 2 is required; selected CLI is old or could not report its version")
+    for filename in ("chatgpt.desktop", "com.anthropic.Claude.desktop"):
+        if not (Path("/usr/share/applications") / filename).is_file():
+            issues.append("missing GUI application launcher: " + filename)
+    if "chatgpt-bin" not in installed:
+        issues.append("missing official OpenAI desktop package: chatgpt-bin")
+    for name in ("chatgpt", "claude-desktop"):
+        commands[name] = "desktop"
 
     checked = 0
     for command, owner in sorted(commands.items()):
